@@ -21,7 +21,7 @@
 
 ```powershell
 py -3.11 -m venv .venv
-.\.venv\Scripts\python.exe -m pip install -r requirements-notebook.txt -r requirements-api.txt
+.\.venv\Scripts\python.exe -m pip install -r requirements-notebook.txt
 ```
 
 Если ключи выданы в `secretkeys.py`, укажите путь к этому локальному файлу. `KEY_ID` соответствует `AWS_ACCESS_KEY_ID`, а `ACCESS_KEY` — `AWS_SECRET_ACCESS_KEY`:
