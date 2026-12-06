@@ -64,3 +64,13 @@ Remove-Variable keys, loader
 Большие цены остаются в test, поэтому RMSE заметно выше MAE. Параметры модели не подбирались по проверочной выборке.
 
 `02_pipeline.ipynb` сохраняет Pipeline в `artifacts/model.pkl`, загружает его и проверяет совпадение предсказаний без повторного обучения. Артефакт создаётся при запуске. Для загрузки используйте зафиксированные версии библиотек и собственный доверенный pickle-файл.
+
+## Обучение в Docker
+
+После настройки переменных AWS выполните:
+
+```powershell
+docker compose up --build --abort-on-container-exit --exit-code-from train train
+```
+
+Скрипт `train.py` читает S3, обучает Pipeline и сохраняет `model.pkl` и `metrics.json` в общий том `airbnb-mlops-dz_model-artifacts`. Ожидается завершение сервиса train с кодом 0. Для запуска без Docker выполните `python train.py`.
