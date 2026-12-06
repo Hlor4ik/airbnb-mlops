@@ -1,6 +1,17 @@
 # Прогноз цены жилья Inside Airbnb
 
-Учебный проект: прогноз цены жилья по данным из S3.
+ДЗ1 по ML/DLOps: чтение данных из S3, обучение модели, сохранение Pipeline и запуск API через Docker Compose.
+
+## Структура
+
+- `01_read_data.ipynb` — чтение S3 и локальной копии, работа первого семинара.
+- `01_training.ipynb` — подготовка данных, обучение и оценка модели.
+- `02_pipeline.ipynb` — единый Pipeline, сохранение и загрузка.
+- `ml/` — общие функции чтения данных, предобработки и работы с моделью.
+- `train.py` — обучение без Jupyter.
+- `api.py` — FastAPI с методами `/health` и `/predict`.
+- `Dockerfile.train`, `Dockerfile.api`, `compose.yaml` — запуск контейнеров.
+- `requirements*.txt` — зависимости Python.
 
 ## Данные
 
@@ -21,7 +32,7 @@
 
 ```powershell
 py -3.11 -m venv .venv
-.\.venv\Scripts\python.exe -m pip install -r requirements-notebook.txt
+.\.venv\Scripts\python.exe -m pip install -r requirements-notebook.txt -r requirements-api.txt
 ```
 
 Если ключи выданы в `secretkeys.py`, укажите путь к этому локальному файлу. `KEY_ID` соответствует `AWS_ACCESS_KEY_ID`, а `ACCESS_KEY` — `AWS_SECRET_ACCESS_KEY`:
@@ -65,12 +76,70 @@ Remove-Variable keys, loader
 
 `02_pipeline.ipynb` сохраняет Pipeline в `artifacts/model.pkl`, загружает его и проверяет совпадение предсказаний без повторного обучения. Артефакт создаётся при запуске. Для загрузки используйте зафиксированные версии библиотек и собственный доверенный pickle-файл.
 
-## Обучение в Docker
+## Запуск без Docker
 
-После настройки переменных AWS выполните:
+После настройки переменных AWS:
 
 ```powershell
-docker compose up --build --abort-on-container-exit --exit-code-from train train
+.\.venv\Scripts\python.exe train.py
+.\.venv\Scripts\python.exe -m uvicorn api:app --host 127.0.0.1 --port 8000
 ```
 
-Скрипт `train.py` читает S3, обучает Pipeline и сохраняет `model.pkl` и `metrics.json` в общий том `airbnb-mlops-dz_model-artifacts`. Ожидается завершение сервиса train с кодом 0. Для запуска без Docker выполните `python train.py`.
+Скрипт сохраняет `artifacts/model.pkl` и `artifacts/metrics.json`. Путь модели можно изменить через `MODEL_PATH`. API загружает готовый Pipeline при старте и не обучает его. При отсутствии модели сначала выполните `train.py`.
+
+## Docker Compose
+
+Нужны Docker Desktop с Linux-контейнерами и Docker Compose v2. В терминале с переменными AWS выполните:
+
+```powershell
+docker compose up --build
+```
+
+Сервис `train` читает S3, обучает модель и сохраняет её в общий volume `airbnb-mlops-dz_model-artifacts`. После успешного завершения `train` запускается `api`: используется условие `service_completed_successfully`. API получает тот же volume только для чтения; ключи AWS ему не передаются. Модель внутри Docker хранится отдельно от локальной папки `artifacts/`.
+
+Для фонового запуска и проверки:
+
+```powershell
+docker compose up --build -d
+docker compose ps -a
+Invoke-RestMethod http://127.0.0.1:8000/health
+```
+
+Документация API: [http://127.0.0.1:8000/docs](http://127.0.0.1:8000/docs). Порт можно изменить переменной `API_PORT`.
+
+## Пример запроса
+
+В другом терминале после запуска API:
+
+```powershell
+$body = @'
+{
+  "instances": [
+    {
+      "latitude": 52.37,
+      "longitude": 4.89,
+      "accommodates": 2,
+      "bathrooms": 1.0,
+      "bedrooms": 1.0,
+      "beds": 1.0,
+      "minimum_nights": 2.0,
+      "neighbourhood_cleansed": "Centrum-West",
+      "property_type": "Entire rental unit",
+      "room_type": "Entire home/apt"
+    }
+  ]
+}
+'@
+Invoke-RestMethod -Method Post -Uri http://127.0.0.1:8000/predict -ContentType "application/json" -Body $body
+```
+
+Ответ содержит список `predictions` и количество объектов `count`. Допускается от 1 до 1000 объектов. Числовые поля `bathrooms`, `bedrooms`, `beds`, `minimum_nights` могут отсутствовать или быть `null`: их заполняет Pipeline. Неизвестные категории допускаются, неверные значения и лишние поля возвращают HTTP 422.
+
+Перезапуск API без обучения и остановка проекта:
+
+```powershell
+docker compose restart api
+docker compose down
+```
+
+`down` сохраняет модель в volume. Новый полный `up` снова выполняет обучение.
