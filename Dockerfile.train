@@ -1,0 +1,13 @@
+FROM python:3.11-slim@sha256:7032841967d07aa3353905945dc186901c89b6b319c61425f4439f677a4a8a34
+
+ENV PYTHONDONTWRITEBYTECODE=1 PYTHONUNBUFFERED=1
+WORKDIR /app
+COPY requirements.txt .
+RUN pip install --no-cache-dir -r requirements.txt \
+    && useradd --uid 10001 --create-home app \
+    && mkdir -p /artifacts && chown app:app /artifacts
+COPY ml ./ml
+COPY train.py .
+USER app
+ENV MODEL_PATH=/artifacts/model.pkl
+CMD ["python", "train.py"]

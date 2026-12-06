@@ -1,0 +1,10 @@
+**
+!requirements.txt
+!requirements-api.txt
+!ml/
+ml/**
+!ml/*.py
+!train.py
+!api.py
+!Dockerfile.train
+!Dockerfile.api
