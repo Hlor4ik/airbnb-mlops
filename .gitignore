@@ -7,6 +7,8 @@ __pycache__/
 
 data/
 *.csv
+!examples/march.csv
+!examples/september.csv
 secretkeys*.py
 .env
 .env.*
