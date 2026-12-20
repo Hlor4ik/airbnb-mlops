@@ -23,4 +23,6 @@ Thumbs.db
 *.tmp
 
 artifacts/
+mlruns/
+mlflow.db*
 *.pkl
