@@ -161,3 +161,7 @@ pytest
 ```
 
 Для тестов достаточно четырёх строк из `tests/conftest.py`. Вместо обращения к S3 используется CSV в памяти. Тест API загружает временную модель и отправляет запрос через FastAPI TestClient. Docker и ключи AWS не нужны.
+
+## GitHub Actions
+
+При каждом push и pull request GitHub запускает те же тесты на Ubuntu с Python 3.11. Результаты можно посмотреть во вкладке [Actions](https://github.com/Hlor4ik/airbnb-mlops/actions/workflows/tests.yml).
